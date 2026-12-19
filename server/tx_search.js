@@ -1,5 +1,6 @@
 const { serverConfig } = require('./server_config');
 const consoleCmd = require('./console');
+const turf = require('@turf/turf');
 
 let localDb = {};
 let nextLocalDbUpdate = 0;
@@ -79,6 +80,7 @@ async function buildTxDatabase() {
         while (awaitingTxInfo) {
             try {
                 consoleCmd.logInfo('Fetching transmitter database...');
+                consoleCmd.logInfo(process.versions.openssl);
                 const response = await fetch(`https://maps.fmdx.org/api?qth=${serverConfig.identification.lat},${serverConfig.identification.lon}`, {
                     method: 'GET',
                     headers: {
@@ -139,44 +141,21 @@ async function loadUsStatesGeoJson() {
     }
 }
 
-// Function to get bounding box of a state
-function getStateBoundingBox(coordinates) {
-    let minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
-
-    // Check if it's a MultiPolygon or a Polygon
-    for (const polygon of coordinates) {
-        // If it's a Polygon, it won't have an extra level of arrays
-        const linearRings = Array.isArray(polygon[0][0]) ? polygon : [polygon];
-
-        for (const ring of linearRings) {
-            for (const [lon, lat] of ring) {
-                if (lat < minLat) minLat = lat;
-                if (lat > maxLat) maxLat = lat;
-                if (lon < minLon) minLon = lon;
-                if (lon > maxLon) maxLon = lon;
-            }
-        }
-    }
-
-    return { minLat, maxLat, minLon, maxLon };
-}
-
-// Function to check if a city (lat, lon) falls within the bounding box of a state
-function isCityInState(lat, lon, boundingBox) {
-    return lat >= boundingBox.minLat && lat <= boundingBox.maxLat &&
-           lon >= boundingBox.minLon && lon <= boundingBox.maxLon;
-}
-
 // Function to check if a city (lat, lon) is inside any US state and return the state name
 function getStateForCoordinates(lat, lon) {
-    if (!usStatesGeoJson) return null;
+    if (!usStatesGeoJson || lat == null || lon == null || lat === '' || lon === '') return null;
+
+    const latitude = Number(lat);
+    const longitude = Number(lon);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+    const stationCoordinates = turf.point([longitude, latitude]);
 
     for (const feature of usStatesGeoJson.features) {
-        const boundingBox = getStateBoundingBox(feature.geometry.coordinates);
-        if (isCityInState(lat, lon, boundingBox)) {
-            return feature.properties.name;  // Return the state's name if city is inside bounding box
+        if (turf.booleanPointInPolygon(stationCoordinates, feature)) {
+            return feature.properties.name;
         }
     }
+
     return null;
 }
 

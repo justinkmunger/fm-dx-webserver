@@ -322,10 +322,15 @@ function checkLatency(host, port = 80, timeout = 2000) {
 }
 
 // Returns a per-connection filter: (message) => command
-function createAntispam(ws, clientIp, lengthCommands, endpointName, maxPayloadSize = 1024 * 1024) {
+function createAntispam(ws, clientIp, lengthCommands, endpointName, maxPayloadSize = 1024 * 1024, request) {
   const userCommands = {};
   let recentCommands = [];
   let lastWarn = 0;
+  // Allow direct localhost applications; forwarded and browser clients still use the rate limits.
+  const isLocalApplication = request &&
+    ['127.0.0.1', '::1'].includes(cleanIp(request.socket?.remoteAddress)) &&
+    !Object.keys(request.headers).some(name =>
+      name === 'origin' || name === 'forwarded' || name === 'x-real-ip' || name.startsWith('x-forwarded-'));
 
   return (message) => {
     const command = message.toString().replace(/[\r\n]+/g, '');
@@ -336,6 +341,8 @@ function createAntispam(ws, clientIp, lengthCommands, endpointName, maxPayloadSi
       consoleCmd.logWarn(`Command from \x1b[90m${clientIp}\x1b[0m on \x1b[90m/${endpointName}\x1b[0m exceeded maximum payload size (${parseInt(command.length / 1024)} KB / ${parseInt(maxPayloadSize / 1024)} KB).`);
       return "";
     }
+
+    if (isLocalApplication) return command;
 
     // 8 or more commands within 20 ms = bot, auto ban
     recentCommands = recentCommands.filter(t => now - t <= 20);

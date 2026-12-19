@@ -402,7 +402,7 @@ wss.on('connection', (ws, request) => {
     }
   });  
 
-    const antispam = helpers.createAntispam(ws, clientIp, 18, 'text', 16 * 1024);
+    const antispam = helpers.createAntispam(ws, clientIp, 18, 'text', 16 * 1024, request);
 
     ws.on('message', (message) => {
         const command = antispam(message);
@@ -555,7 +555,7 @@ wss.on('connection', (ws, request) => {
 
 // Additional web socket for using plugins
 pluginsWss.on('connection', (ws, request) => { 
-    const antispam = helpers.createAntispam(ws, helpers.getClientIp(request), 10, 'data_plugins');
+    const antispam = helpers.createAntispam(ws, helpers.getClientIp(request), 10, 'data_plugins', undefined, request);
 
     ws.on('message', message => {
         const command = antispam(message);

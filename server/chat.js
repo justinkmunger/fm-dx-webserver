@@ -41,7 +41,7 @@ function createChatServer(storage) {
             ws.send(JSON.stringify({ ...message, history: true }));
         });
 
-        const antispam = helpers.createAntispam(ws, clientIp, 5, 'chat', 512);
+        const antispam = helpers.createAntispam(ws, clientIp, 5, 'chat', 512, request);
 
         ws.on('message', (message) => {
             message = antispam(message);

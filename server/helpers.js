@@ -353,6 +353,17 @@ function checkLatency(host, port = 80, timeout = 2000) {
 function antispamProtection(message, clientIp, ws, userCommands, lastWarn, userCommandHistory, lengthCommands, endpointName, maxPayloadSize = 1024 * 1024) {
   const rawCommand = message.toString();
   const command = rawCommand.replace(/[\r\n]+/g, '');
+  // MM_LOCALHOST_SPAM_BYPASS: allow internal server apps on localhost
+  const isLocalhost =
+    clientIp === "127.0.0.1" ||
+    clientIp === "::1" ||
+    clientIp === "::ffff:127.0.0.1" ||
+    (clientIp && clientIp.replace(/^::ffff:/, '') === "127.0.0.1");
+
+  if (isLocalhost) {
+    // no spam/bot checks for local server applications
+    return command;
+  }
 
   const now = Date.now();
   const normalizedClientIp = clientIp?.replace(/^::ffff:/, '');

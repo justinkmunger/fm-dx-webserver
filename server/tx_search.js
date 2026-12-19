@@ -1,6 +1,7 @@
-const fetch = require('node-fetch');
+//const fetch = require('node-fetch');
 const { serverConfig } = require('./server_config');
 const consoleCmd = require('./console');
+const turf = require('@turf/turf');
 
 let localDb = {};
 let nextLocalDbUpdate = 0;
@@ -79,6 +80,7 @@ async function buildTxDatabase() {
         while (awaitingTxInfo) {
             try {
                 consoleCmd.logInfo('Fetching transmitter database...');
+consoleCmd.logInfo(process.versions.openssl);
                 const response = await fetch(`https://maps.fmdx.org/api?qth=${serverConfig.identification.lat},${serverConfig.identification.lon}`, {
                     method: 'GET',
                     headers: {
@@ -171,12 +173,14 @@ function isCityInState(lat, lon, boundingBox) {
 function getStateForCoordinates(lat, lon) {
     if (!usStatesGeoJson) return null;
 
+    const stationCoordinates = turf.point([lon, lat]);
+
     for (const feature of usStatesGeoJson.features) {
-        const boundingBox = getStateBoundingBox(feature.geometry.coordinates);
-        if (isCityInState(lat, lon, boundingBox)) {
-            return feature.properties.name;  // Return the state's name if city is inside bounding box
+        if (turf.booleanPointInPolygon(stationCoordinates, feature)) {
+            return feature.properties.name;
         }
     }
+
     return null;
 }
 

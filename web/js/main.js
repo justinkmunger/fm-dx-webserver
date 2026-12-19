@@ -424,6 +424,8 @@ function handleWebSocketMessage(event) {
     
     parsedData = JSON.parse(event.data);
     
+    console.log(JSON.stringify(parsedData, null, 2));
+
     resetDataTimeout();
     updatePanels(parsedData);
     
@@ -1039,7 +1041,7 @@ const updateDataElements = throttle(function(parsedData) {
         $dataStationContainer.removeAttr('style');
     }
     
-    if(parsedData.txInfo.tx.length > 1 && parsedData.txInfo.dist > 150 && parsedData.txInfo.dist < 4000) {
+    if(parsedData.txInfo.tx.length > 1 && parsedData.txInfo.dist > 110 && parsedData.txInfo.dist < 4000) {
         $('.log-fmlist').removeAttr('disabled').removeClass('btn-disabled cursor-disabled');
     } else {
         $('.log-fmlist').attr('disabled', 'true').addClass('btn-disabled cursor-disabled');

@@ -80,7 +80,6 @@ async function buildTxDatabase() {
         while (awaitingTxInfo) {
             try {
                 consoleCmd.logInfo('Fetching transmitter database...');
-                consoleCmd.logInfo(process.versions.openssl);
                 const response = await fetch(`https://maps.fmdx.org/api?qth=${serverConfig.identification.lat},${serverConfig.identification.lon}`, {
                     method: 'GET',
                     headers: {

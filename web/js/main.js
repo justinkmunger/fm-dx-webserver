@@ -417,8 +417,6 @@ function handleWebSocketMessage(event) {
     
     parsedData = JSON.parse(event.data);
     
-    console.log(JSON.stringify(parsedData, null, 2));
-
     resetDataTimeout();
     updatePanels(parsedData);
     

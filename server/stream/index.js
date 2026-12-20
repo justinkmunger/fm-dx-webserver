@@ -93,7 +93,8 @@ function buildCommand(ffmpegPath) {
     } else {
         // Linux
         if (!serverConfig.audio.ffmpeg) {
-            const device = 'plug:mic_share';
+            const prefix = serverConfig.audio.softwareMode ? 'plug' : '';
+            const device = `${prefix}${serverConfig.audio.audioDevice}`;
             logInfo(`${consoleLogTitle} Platform: Linux. Using "alsa" input.`);
             return {
                 // command not used if arecordArgs are used
